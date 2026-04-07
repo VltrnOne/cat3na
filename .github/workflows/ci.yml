@@ -1,0 +1,114 @@
+name: CI/CD Pipeline
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main, develop ]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: cat3na_test_db
+        options: >-
+          --health-cmd "mysqladmin ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 3306:3306
+
+    steps:
+    - uses: actions/checkout@v3
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v3
+      with:
+        node-version: '18'
+        cache: 'npm'
+
+    - name: Install dependencies
+      run: npm ci
+
+    - name: Create test environment file
+      run: |
+        cp env.example .env.test
+        echo "DB_HOST=localhost" >> .env.test
+        echo "DB_PORT=3306" >> .env.test
+        echo "DB_NAME=cat3na_test_db" >> .env.test
+        echo "DB_USER=root" >> .env.test
+        echo "DB_PASSWORD=root" >> .env.test
+        echo "JWT_SECRET=test-jwt-secret" >> .env.test
+        echo "NODE_ENV=test" >> .env.test
+
+    - name: Wait for MySQL
+      run: |
+        while ! mysqladmin ping -h"localhost" -P"3306" --silent; do
+          sleep 1
+        done
+
+    - name: Run database migrations
+      run: npm run db:migrate
+
+    - name: Run linter
+      run: npm run lint
+
+    - name: Run tests
+      run: npm test
+
+    - name: Build application
+      run: npm run build
+
+  security:
+    runs-on: ubuntu-latest
+    needs: test
+
+    steps:
+    - uses: actions/checkout@v3
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v3
+      with:
+        node-version: '18'
+        cache: 'npm'
+
+    - name: Install dependencies
+      run: npm ci
+
+    - name: Run security audit
+      run: npm audit --audit-level moderate
+
+  deploy:
+    runs-on: ubuntu-latest
+    needs: [test, security]
+    if: github.ref == 'refs/heads/main'
+
+    steps:
+    - uses: actions/checkout@v3
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v3
+      with:
+        node-version: '18'
+        cache: 'npm'
+
+    - name: Install dependencies
+      run: npm ci
+
+    - name: Build application
+      run: npm run build
+
+    - name: Deploy to production
+      run: |
+        echo "Deployment to production would happen here"
+        # Add your deployment logic here
+        # Examples:
+        # - Deploy to AWS, Azure, or GCP
+        # - Deploy to Vercel, Netlify, or similar
+        # - Deploy to your own server 

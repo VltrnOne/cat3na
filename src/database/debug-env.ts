@@ -1,0 +1,2 @@
+console.log('DB_USER:', process.env.DB_USER, '| type:', typeof process.env.DB_USER);
+console.log('DB_PASSWORD:', process.env.DB_PASSWORD ? process.env.DB_PASSWORD.replace(/./g, '*') : '', '| type:', typeof process.env.DB_PASSWORD); 

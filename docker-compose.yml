@@ -1,0 +1,57 @@
+version: '3.8'
+
+services:
+  app:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=development
+      - DB_HOST=mysql
+      - DB_PORT=3306
+      - DB_NAME=cat3na_db
+      - DB_USER=cat3na_user
+      - DB_PASSWORD=cat3na_password
+      - JWT_SECRET=dev-jwt-secret-change-in-production
+    depends_on:
+      - mysql
+    volumes:
+      - ./logs:/app/logs
+    networks:
+      - cat3na-network
+
+  mysql:
+    image: mysql:8.0
+    ports:
+      - "3306:3306"
+    environment:
+      - MYSQL_ROOT_PASSWORD=root_password
+      - MYSQL_DATABASE=cat3na_db
+      - MYSQL_USER=cat3na_user
+      - MYSQL_PASSWORD=cat3na_password
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./src/database/schema.sql:/docker-entrypoint-initdb.d/schema.sql
+    networks:
+      - cat3na-network
+
+  phpmyadmin:
+    image: phpmyadmin/phpmyadmin
+    ports:
+      - "8080:80"
+    environment:
+      - PMA_HOST=mysql
+      - PMA_PORT=3306
+      - PMA_USER=cat3na_user
+      - PMA_PASSWORD=cat3na_password
+    depends_on:
+      - mysql
+    networks:
+      - cat3na-network
+
+volumes:
+  mysql_data:
+
+networks:
+  cat3na-network:
+    driver: bridge 

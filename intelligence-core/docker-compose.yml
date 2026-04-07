@@ -1,0 +1,51 @@
+version: '3.8'
+
+services:
+  intelligence-core:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=postgresql://intelligence_user:intelligence_pass@intelligence-db:5432/intelligence_core
+      - MONGODB_URL=mongodb://intelligence-mongo:27017/intelligence_core
+      - NODE_API_URL=http://host.docker.internal:3000
+      - LOG_LEVEL=INFO
+    volumes:
+      - ./app:/app/app
+    depends_on:
+      - intelligence-db
+      - intelligence-mongo
+    networks:
+      - intelligence-network
+
+  intelligence-db:
+    image: postgres:15
+    environment:
+      - POSTGRES_DB=intelligence_core
+      - POSTGRES_USER=intelligence_user
+      - POSTGRES_PASSWORD=intelligence_pass
+    ports:
+      - "5432:5432"
+    volumes:
+      - intelligence_postgres_data:/var/lib/postgresql/data
+    networks:
+      - intelligence-network
+
+  intelligence-mongo:
+    image: mongo:7
+    environment:
+      - MONGO_INITDB_DATABASE=intelligence_core
+    ports:
+      - "27017:27017"
+    volumes:
+      - intelligence_mongo_data:/data/db
+    networks:
+      - intelligence-network
+
+volumes:
+  intelligence_postgres_data:
+  intelligence_mongo_data:
+
+networks:
+  intelligence-network:
+    driver: bridge 
